@@ -116,7 +116,7 @@ jobs:
       - name: Checkout site (${{ env.TARGET_BRANCH }})
         uses: actions/checkout@v4.2.2
         with:
-          repository: OWNER/site
+          repository: ${{ secrets.TARGET_REPO }}
           ref: ${{ env.TARGET_BRANCH }}
           path: site
           token: ${{ secrets.TARGET_TOKEN }}
