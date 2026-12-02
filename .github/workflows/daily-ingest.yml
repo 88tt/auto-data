@@ -3,8 +3,16 @@ name: Daily Ingest - Registered Programs
 # Scheduled runs use this workflow file from the default branch only (GitHub requirement).
 on:
   schedule:
-    # 09:30 Toronto during EDT (Mar–Nov): 13:30 UTC. Winter EST: use "30 14 * * *" instead.
-    - cron: "30 13 * * *"
+    # Registration season (Dec 2026): 3x a day so availability stays fresh.
+    # Drop back to a single daily cron once registration settles down.
+    # Times in UTC; Toronto is UTC-5 in winter (EST): 06:17, 11:17, 17:17.
+    # GitHub starts scheduled runs late under load (observed 7-14h late at
+    # "30 13"), so these are targets, not guarantees; an uncommon minute
+    # (:17 rather than :00/:30) is delayed less. The concurrency block below
+    # keeps bunched-up runs from overlapping.
+    - cron: "17 11 * * *"
+    - cron: "17 16 * * *"
+    - cron: "17 22 * * *"
   workflow_dispatch:
     inputs:
       year_and_season:
@@ -23,6 +31,14 @@ on:
         description: "Run full pipeline but skip pushing JSON to frontend repo"
         type: boolean
         default: false
+
+# One run at a time: two overlapping runs would both write the DB and push
+# to site at once (push rejected, or old/new data mixed). A run that
+# starts while another is going waits; GitHub keeps at most one waiting run
+# and drops older waiting ones, which is fine -- the newest scrape wins.
+concurrency:
+  group: daily-ingest
+  cancel-in-progress: false
 
 env:
   # Documented pattern for workflow_dispatch + schedule (inputs empty on schedule).
