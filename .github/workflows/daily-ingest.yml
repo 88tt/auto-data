@@ -5,14 +5,16 @@ on:
   schedule:
     # Registration season (Dec 2026): 3x a day so availability stays fresh.
     # Drop back to a single daily cron once registration settles down.
-    # Times in UTC; Toronto is UTC-5 in winter (EST): 4:30am, 11:30am, 5:00pm.
+    # Times in UTC; Toronto is UTC-5 in winter (EST): 4:17am, 11:43am, 5:13pm.
     # (Add 1h to Toronto time -> UTC-4 if this is still on in March EDT.)
-    # GitHub starts scheduled runs late under load (observed 7-14h late at
-    # "30 13"), so these are targets, not guarantees. The concurrency block
-    # below keeps bunched-up runs from overlapping.
-    - cron: "30 9 * * *"
-    - cron: "30 16 * * *"
-    - cron: "0 22 * * *"
+    # GitHub starts scheduled runs late under load, or skips them outright
+    # (observed 7-14h late at "30 13", and all three of Dec 2's :00/:30 runs
+    # never started), so these are targets, not guarantees. Odd minutes avoid
+    # the top/half-hour rush when GitHub is most likely to drop runs. The
+    # concurrency block below keeps bunched-up runs from overlapping.
+    - cron: "17 9 * * *"
+    - cron: "43 16 * * *"
+    - cron: "13 22 * * *"
   workflow_dispatch:
     inputs:
       year_and_season:
