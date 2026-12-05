@@ -35,7 +35,7 @@ on:
         default: false
 
 # One run at a time: two overlapping runs would both write the DB and push
-# to site at once (push rejected, or old/new data mixed). A run that
+# to the target repo at once (push rejected, or old/new data mixed). A run that
 # starts while another is going waits; GitHub keeps at most one waiting run
 # and drops older waiting ones, which is fine -- the newest scrape wins.
 concurrency:
@@ -1017,12 +1017,16 @@ jobs:
           OUT_DIR: ${{ github.workspace }}/target/public/data
         run: python 5_check_data.py --deep --no-write-csv
 
+      # Dry runs only (they don't push, so this is the only way to see the
+      # output), kept briefly: artifacts on a public repo are downloadable by
+      # anyone, and this folder is the whole target site's data.
       - name: Upload exported JSON as artifact
-        if: needs.insert.result == 'success' || needs.insert.result == 'skipped'
+        if: (needs.insert.result == 'success' || needs.insert.result == 'skipped') && github.event.inputs.dry_run == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: exported-json-${{ github.run_id }}
           path: target/public/data/
+          retention-days: 3
 
       - name: Commit and push to target
         if: (needs.insert.result == 'success' || needs.insert.result == 'skipped') && (needs.scrape.result == 'success' || needs.scrape.result == 'skipped') && github.event.inputs.dry_run != 'true'

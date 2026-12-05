@@ -16,7 +16,8 @@ Usage:
 
   Writes one file per (sport, yearAndSeason): e.g. Arts_2026s2To.json
   Also writes programs.json, centre_programs.json, manifest.json, export_counts.json.
-  Default output directory is a sibling ../site/public/data (flat — latest data only).
+  Default output directory is the website checkout next to this repo, its public/data
+  (flat — latest data only); see config.find_sibling_site_data_dir.
   Override with OUT_DIR=/path/to/public/data. Sport files contain:
   { "series", "courseNames", "sessionsWithCourses", "businessLocations" }
 
@@ -130,13 +131,13 @@ SPORTS = [
     ).split(",")
     if s.strip()
 ]
-# Flat directory for static JSON (default: sibling site/public/data).
+# Flat directory for static JSON (default: the sibling website checkout's public/data).
 try:
     _project_dir = Path(__file__).resolve().parent
 except NameError:
     _project_dir = Path(os.getcwd()).resolve()
-_sibling_public_data = _project_dir.parent / "site" / "public" / "data"
-_default_out = _sibling_public_data if _sibling_public_data.is_dir() else (_project_dir / "output")
+_sibling_public_data = config.find_sibling_site_data_dir()
+_default_out = _sibling_public_data or (_project_dir / "output")
 OUT_DIR = Path(os.environ.get("OUT_DIR", _default_out))
 # Path to programs_desc.csv (optional); committed to repo root so it survives across scrape runs.
 PROGRAMS_CSV = os.environ.get(
@@ -553,7 +554,7 @@ def export_sport_season(engine, keyword, year_and_season, *, allowed_barcodes: s
 
 def main():
     engine = create_engine(DB_URL)
-    # Single flat folder (e.g. site/public/data): latest export overwrites sport JSON files.
+    # Single flat folder (e.g. the website's public/data): latest export overwrites sport JSON files.
     season_dir = OUT_DIR
     season_dir.mkdir(parents=True, exist_ok=True)
     print(f"Export OUT_DIR={season_dir.resolve()}")

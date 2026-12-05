@@ -24,7 +24,7 @@ Steps, per centre:
        venue  -> keep the Google location
        room   -> drop the centre's sessions
        online -> keep them, flagged is_online with no address or coordinates
-                 (site lists them as "Online" instead of a map pin)
+                 (the website lists them as "Online" instead of a map pin)
      Names with "online" or "virtual" in them are treated as online without
      asking. If OpenAI fails, or the open data can't be downloaded at all
      (so nothing can be compared), the centre is kept as is.

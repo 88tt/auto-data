@@ -27,7 +27,7 @@ import urllib.request
 
 # Exact WHEN-panel labels we deliberately don't scrape, with why.
 IGNORED_SEASONS = {
-    "Fall 2026": "Previous season -- site moved to Winter 2027 (2027s1To) on 2026-11-17.",
+    "Fall 2026": "Previous season -- the website moved to Winter 2027 (2027s1To) on 2026-11-17.",
     "Summer 2026": "Only Riverlea garden allotment waitlists remain (not programs).",
 }
 

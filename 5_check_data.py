@@ -601,7 +601,7 @@ def collect_db_json_losslessness(
     """Check DB → JSON losslessness and description coverage.
 
     Tries to find the JSON output directory in this order (if json_dir is None):
-      1. ../site/public/data
+      1. the sibling website checkout's public/data (config.find_sibling_site_data_dir)
       2. OUT_DIR env var
       3. output/{CITY}/{YEAR_AND_SEASON}/  (same as compare_output_export_barcodes)
     """
@@ -614,9 +614,8 @@ def collect_db_json_losslessness(
         candidates = [json_dir]
     else:
         cwd = os.getcwd()
-        candidates = [
-            os.path.abspath(os.path.join(cwd, "..", "site", "public", "data")),
-        ]
+        sibling = config.find_sibling_site_data_dir()
+        candidates = [str(sibling)] if sibling else []
         out_dir_env = os.environ.get("OUT_DIR", "")
         if out_dir_env:
             candidates.append(out_dir_env)

@@ -52,8 +52,22 @@ def _env_bool(name: str, default: bool = False) -> bool:
     return raw.strip().lower() in {"1", "true", "t", "yes", "y", "on"}
 
 
-# Script 4 (4_db_to_json.py): default OUT_DIR is ../site/public/data when that path exists;
-# otherwise ./output. Override with env OUT_DIR. Writes flat JSON (latest export only).
+# Script 4 (4_db_to_json.py): default OUT_DIR is the website checkout next to this repo
+# (see find_sibling_site_data_dir) when there is one; otherwise ./output. Override with
+# env OUT_DIR. Writes flat JSON (latest export only).
+
+
+def find_sibling_site_data_dir():
+    """The website's public/data folder in a sibling checkout (any sibling directory
+    with public/data/programs.json), or None. Local runs only -- CI sets OUT_DIR."""
+    from pathlib import Path
+
+    here = Path(__file__).resolve().parent
+    for sibling in sorted(here.parent.iterdir()):
+        candidate = sibling / "public" / "data"
+        if sibling != here and (candidate / "programs.json").is_file():
+            return candidate
+    return None
 
 # Script 4 export behavior:
 # - False (default): export all sessions in DB matching season pattern.
