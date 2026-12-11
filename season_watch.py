@@ -31,6 +31,12 @@ IGNORED_SEASONS = {
     "Summer 2026": "Only Riverlea garden allotment waitlists remain (not programs).",
 }
 
+# Upcoming seasons the City has only started loading: quiet until they reach
+# this many courses, then alert as usual (so we notice when they fill in).
+QUIET_BELOW = {
+    "Spring 2027": 50,  # 1 course on 2026-12-11; Spring usually fills in Feb-Mar.
+}
+
 SITE_SLUG = os.environ.get("SITE_SLUG", "toronto")
 LIST_URL = f"https://anc.ca.apm.activecommunities.com/{SITE_SLUG}/rest/activities/list?locale=en-US"
 
@@ -75,6 +81,8 @@ def main(raw_dir="raw_data"):
             total, detail = course_count(sid)
             if total == 0:
                 lines.append(f"| {label} | {sid} | not scraped, 0 courses | expired |")
+            elif total is not None and total < QUIET_BELOW.get(label, 0):
+                lines.append(f"| {label} | {sid} | not scraped, {total} courses | quiet until {QUIET_BELOW[label]}; {detail} |")
             else:
                 shown = "count unavailable" if total is None else f"{total} courses"
                 lines.append(f"| {label} | {sid} | **NOT SCRAPED** | {shown}; {detail} |")

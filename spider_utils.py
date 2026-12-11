@@ -432,6 +432,24 @@ def get_activities_for_season(driver, season_url):
 
 
 def choose_activity_by_filter_checkbox(driver, activity_name, season_url, *, _max_retries: int = 3):
+    """Wrapper: retries the whole select-and-apply flow when the results page
+    re-renders under us. Real failure (2026-12-11): the results header was
+    re-rendered between finding it and reading its text
+    (StaleElementReferenceException on Arts - Crafts, season 25), which
+    escaped the caller's retry loop and failed the whole run."""
+    for attempt in range(1, 4):
+        try:
+            return _choose_activity_by_filter_checkbox_once(
+                driver, activity_name, season_url, _max_retries=_max_retries
+            )
+        except StaleElementReferenceException:
+            if attempt == 3:
+                raise
+            print(f"    Stale element selecting {activity_name} (attempt {attempt}/3), retrying in 3s…")
+            time.sleep(3)
+
+
+def _choose_activity_by_filter_checkbox_once(driver, activity_name, season_url, *, _max_retries: int = 3):
     """
     Select a single activity via the Activities filter checkbox panel.
     Navigates back to season_url first to reset state, then opens the Activities
@@ -489,11 +507,17 @@ def choose_activity_by_filter_checkbox(driver, activity_name, season_url, *, _ma
     )
     time.sleep(1)
 
-    try:
-        total_el = driver.find_element(By.CLASS_NAME, "activity-results-header__total")
-        return total_el.find_element(By.TAG_NAME, "b").text
-    except NoSuchElementException:
-        return "0"
+    # The header can re-render right after Apply; re-find it if it goes stale.
+    for read_attempt in range(5):
+        try:
+            total_el = driver.find_element(By.CLASS_NAME, "activity-results-header__total")
+            return total_el.find_element(By.TAG_NAME, "b").text
+        except NoSuchElementException:
+            return "0"
+        except StaleElementReferenceException:
+            if read_attempt == 4:
+                raise
+            time.sleep(1)
 
 
 def choose_activity(driver, activity_name):
