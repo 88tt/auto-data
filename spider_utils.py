@@ -403,9 +403,13 @@ def _open_activities_filter_panel(driver):
             view_more = WebDriverWait(driver, 5).until(
                 EC.element_to_be_clickable((By.XPATH, _FILTER_VIEW_MORE_XPATH))
             )
-            view_more.click()
+            # JS click: a real click can land on the results list when the
+            # page shifts under it (ElementClickInterceptedException on
+            # Hobbies - Cooking, 2026-12-12) -- same as the filter button above.
+            driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", view_more)
+            driver.execute_script("arguments[0].click();", view_more)
             time.sleep(1)
-        except (TimeoutException, NoSuchElementException):
+        except (TimeoutException, NoSuchElementException, StaleElementReferenceException):
             break
     time.sleep(0.5)  # let final batch of items render
 
@@ -433,7 +437,8 @@ def get_activities_for_season(driver, season_url):
 
 def choose_activity_by_filter_checkbox(driver, activity_name, season_url, *, _max_retries: int = 3):
     """Wrapper: retries the whole select-and-apply flow when the results page
-    re-renders under us. Real failure (2026-12-11): the results header was
+    re-renders or shifts under us (stale element, intercepted click; 2026-12-12
+    "View more" covered by the results list). Real failure (2026-12-11): the results header was
     re-rendered between finding it and reading its text
     (StaleElementReferenceException on Arts - Crafts, season 25), which
     escaped the caller's retry loop and failed the whole run."""
@@ -442,10 +447,10 @@ def choose_activity_by_filter_checkbox(driver, activity_name, season_url, *, _ma
             return _choose_activity_by_filter_checkbox_once(
                 driver, activity_name, season_url, _max_retries=_max_retries
             )
-        except StaleElementReferenceException:
+        except (StaleElementReferenceException, ElementClickInterceptedException) as exc:
             if attempt == 3:
                 raise
-            print(f"    Stale element selecting {activity_name} (attempt {attempt}/3), retrying in 3s…")
+            print(f"    {type(exc).__name__} selecting {activity_name} (attempt {attempt}/3), retrying in 3s…")
             time.sleep(3)
 
 
