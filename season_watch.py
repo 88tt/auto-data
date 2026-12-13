@@ -37,6 +37,15 @@ QUIET_BELOW = {
     "Spring 2027": 50,  # 1 course on 2026-12-11; Spring usually fills in Feb-Mar.
 }
 
+# Other kebu data that other pipelines refresh: (label, live URL, date field,
+# max age in days). Real failure (Dec 2026): the attractions job was switched
+# off on 2026-06-01 and What's on showed May's museum hours for six months --
+# a disabled schedule sends no failure email, so check the published data.
+FRESHNESS_CHECKS = [
+    ("museum-attractions.json (kebu-data-prep-attractions)",
+     "https://www.kebu.ca/data/museum-attractions.json", "fetched", 10),
+]
+
 SITE_SLUG = os.environ.get("SITE_SLUG", "toronto")
 LIST_URL = f"https://anc.ca.apm.activecommunities.com/{SITE_SLUG}/rest/activities/list?locale=en-US"
 
@@ -60,6 +69,30 @@ def course_count(season_id):
         return d["headers"]["page_info"]["total_records"], sample
     except Exception as exc:  # network / API shape change -- report, don't crash
         return None, f"{type(exc).__name__}: {exc}"
+
+
+def freshness_alerts():
+    """(report lines, alerts) for FRESHNESS_CHECKS. A fetch error is reported
+    but not alerted (one flaky request shouldn't fail the job)."""
+    import datetime
+    lines, alerts = [], []
+    today = datetime.date.today()
+    for label, url, field, max_days in FRESHNESS_CHECKS:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "kebu-season-watch/1.0"})
+            data = json.load(urllib.request.urlopen(req, timeout=60))
+            stamp = str(data.get(field) or "")[:10]
+            age = (today - datetime.date.fromisoformat(stamp)).days
+        except Exception as exc:
+            lines.append(f"| {label} | ? | could not check: {type(exc).__name__} |")
+            continue
+        if age > max_days:
+            lines.append(f"| {label} | {stamp} | **STALE: {age} days old** (limit {max_days}) |")
+            alerts.append(f"{label}: last refreshed {stamp}, {age} days ago (limit {max_days}). "
+                          "Check that repo's workflow is enabled and passing.")
+        else:
+            lines.append(f"| {label} | {stamp} | ok ({age} days old) |")
+    return lines, alerts
 
 
 def main(raw_dir="raw_data"):
@@ -100,13 +133,17 @@ def main(raw_dir="raw_data"):
                        "or to IGNORED_SEASONS in season_watch.py to skip it on purpose."]
     else:
         report.append("Every season on the City site with courses is scraped or deliberately ignored.")
+    f_lines, f_alerts = freshness_alerts()
+    report += ["", "## Other data freshness", "", "| Data | Last refreshed | Status |", "|---|---|---|", *f_lines, ""]
+    if f_alerts:
+        report += ["**Stale data:**", ""] + [f"- {a}" for a in f_alerts]
     text = "\n".join(report)
     print(text)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a") as f:
             f.write(text + "\n")
-    return 1 if alerts else 0
+    return 1 if (alerts or f_alerts) else 0
 
 
 if __name__ == "__main__":
